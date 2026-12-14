@@ -87,7 +87,11 @@ Sanity checks the generator enforces:
 
 At large b, α ≈ 2/b, so K·α ≈ θ_E² / (R_px · b) = θ_E² / |θ|. This is exactly the weak-field term, so the two modes agree far from the hole and differ only in the strong-field region.
 
-**Lookup table.** α(b) is tabulated for b ∈ [b_c + ε, ~50]. The samples are uniform in log(b − b_c), so they cluster densely near b_c where α changes fastest. The table is stored as a 1D float texture (R32F, linear filtering). Outside its range the shader falls back to the analytic 2/b.
+**Lookup table.** α(b) is tabulated for b ∈ [b_c + 10⁻⁴, 50] in 512 samples. The samples are uniform in log(b − b_c), so they cluster densely near b_c where α changes fastest. The table is stored as a 1D float texture (R32F, linear filtering; R16F on GPUs that cannot filter 32-bit floats). Outside its range the shader falls back to the analytic 2/b. At b = 50 the exact α is still about 3% above 2/b, which moves a pixel by well under one pixel at that distance from the hole.
+
+The generator checks itself before writing anything. α·b/2 reaches 1.00015 at b = 10⁴. α matches the three-term weak-field series 2/b + 15π/(16b²) + 16/(3b³) to 4×10⁻⁵ at b = 50. Near b_c the slope dα/d ln(b − b_c) is −1.000, and α matches Bozza's (2002) strong-field limit to 2×10⁻⁶.
+
+![Deflection angle validation](docs/deflection.png)
 
 ### Rays that leave the frame
 
@@ -149,7 +153,9 @@ npm run dev:lan      # vite --host, served over HTTPS
 ### Regenerating the deflection LUT
 
 ```bash
-python tools/gen_deflection_lut.py
+python -m venv .venv
+.venv/Scripts/pip install -r tools/requirements.txt   # macOS/Linux: .venv/bin/pip
+.venv/Scripts/python tools/gen_deflection_lut.py      # macOS/Linux: .venv/bin/python
 # writes public/lut/deflection.bin, public/lut/deflection.json, docs/deflection.png
 ```
 

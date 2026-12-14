@@ -1,0 +1,13 @@
+{
+  "quantity": "Schwarzschild light deflection alpha(b) in radians",
+  "units": "b in Schwarzschild radii r_s",
+  "format": "float32 little-endian, one value per sample",
+  "count": 512,
+  "b_crit": 2.598076211353316,
+  "b_min": 2.5981762113533162,
+  "b_max": 50.00000000000001,
+  "sampling": "uniform in s = ln(b - b_crit)",
+  "s_min": -9.210340371976182,
+  "s_max": 3.8586628141358,
+  "fallback": "alpha = 2/b for b >= b_max"
+}

@@ -1,21 +1,27 @@
 import {
+  DataTexture,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector4,
   VideoTexture,
   WebGLRenderer,
 } from 'three';
 import { coverFit } from './coords';
-import { EDGE_FADE_UV, RING_MU_SATURATION } from './physics';
+import type { DeflectionLut } from './lut';
+import { EDGE_FADE_UV, pxPerRs, RING_MU_SATURATION, strongFieldK } from './physics';
 import type { AppState } from './state';
 import vertexShader from './shaders/fullscreen.vert.glsl?raw';
 import fragmentShader from './shaders/lens.frag.glsl?raw';
 
 export interface Renderer {
   canvas: HTMLCanvasElement;
+  /** The GPU can linearly filter 32-bit float textures (OES_texture_float_linear). */
+  floatLinear: boolean;
+  setLut(lut: DeflectionLut): void;
   render(state: AppState): void;
   resize(state: AppState): void;
 }
@@ -40,7 +46,14 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
     uMuSat: { value: RING_MU_SATURATION },
     uEdgeMode: { value: 0 },
     uEdgeFade: { value: EDGE_FADE_UV },
+    uStrong: { value: 0 },
+    uLut: { value: new DataTexture() },
+    uLutCount: { value: 1 },
+    uLutRange: { value: new Vector4(0, 0, 0, 1) },
+    uRpx: { value: 1 },
+    uK: { value: 0 },
   };
+  let lutLoaded = false;
   const material = new ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -57,6 +70,14 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
 
   return {
     canvas: gl.domElement,
+    floatLinear: gl.extensions.has('OES_texture_float_linear'),
+
+    setLut(lut) {
+      uniforms.uLut.value = lut.texture;
+      uniforms.uLutCount.value = lut.count;
+      uniforms.uLutRange.value.set(lut.bCrit, lut.bMax, lut.sMin, lut.sMax);
+      lutLoaded = true;
+    },
 
     resize(state) {
       state.pixelRatio = Math.min(window.devicePixelRatio, 2);
@@ -79,6 +100,10 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
       uniforms.uMirror.value = cam.mirror ? 1 : 0;
       uniforms.uRingBoost.value = state.params.ringEmphasis ? state.params.ringStrength : 0;
       uniforms.uEdgeMode.value = state.params.edgeMode === 'fade' ? 1 : 0;
+      const rpx = pxPerRs(state.lens.shadow);
+      uniforms.uStrong.value = lutLoaded && state.params.mode === 'strong' ? 1 : 0;
+      uniforms.uRpx.value = rpx;
+      uniforms.uK.value = strongFieldK(state.lens.thetaE, rpx);
       gl.render(scene, camera);
     },
   };

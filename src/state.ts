@@ -9,8 +9,12 @@ export type NoHandMode = 'centre' | 'hold';
 /** How rays that leave the camera frame are coloured. */
 export type EdgeMode = 'wrap' | 'fade';
 
+/** Weak-field point-mass lens, or exact Schwarzschild deflection from the LUT. */
+export type LensMode = 'weak' | 'strong';
+
 /** User-tunable settings, bound to lil-gui. */
 export interface Params {
+  mode: LensMode;
   /** Einstein radius θ_E as a fraction of the short screen side (used when pinch is off). */
   thetaEFrac: number;
   /** R_shadow = shadowFactor · θ_E. */
@@ -36,6 +40,8 @@ export interface AppState {
   width: number;
   height: number;
   pixelRatio: number;
+  /** The deflection LUT is loaded, so strong-field mode is available. */
+  lutReady: boolean;
   camera: {
     running: boolean;
     facing: Facing;
@@ -71,6 +77,7 @@ export function createAppState(): AppState {
     width: 1,
     height: 1,
     pixelRatio: 1,
+    lutReady: false,
     camera: {
       running: false,
       facing: 'user',
@@ -80,6 +87,7 @@ export function createAppState(): AppState {
       canSwitch: false,
     },
     params: {
+      mode: 'weak',
       ...DEFAULT_PARAMS,
       ringEmphasis: true,
       ringStrength: DEFAULT_RING_STRENGTH,

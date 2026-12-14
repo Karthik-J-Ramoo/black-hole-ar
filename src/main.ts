@@ -1,6 +1,7 @@
 import { setupCamera } from './camera';
 import { drawLandmarks, updateGesture } from './gesture';
 import { createGui } from './gui';
+import { loadDeflectionLut } from './lut';
 import { createRenderer } from './renderer';
 import { createAppState } from './state';
 import { startTracking } from './tracking';
@@ -18,6 +19,23 @@ const video = setupCamera(state);
 const renderer = createRenderer(app, video);
 createGui(state);
 startTracking(video, state);
+
+// Weak/strong toggle in the toolbar; it appears once the deflection table has loaded.
+const modeBtn = document.querySelector<HTMLButtonElement>('#mode');
+if (!modeBtn) throw new Error('#mode element missing');
+const MODE_LABEL = { weak: 'Weak field', strong: 'Strong field' } as const;
+modeBtn.addEventListener('click', () => {
+  state.params.mode = state.params.mode === 'weak' ? 'strong' : 'weak';
+});
+loadDeflectionLut(renderer.floatLinear)
+  .then((lut) => {
+    renderer.setLut(lut);
+    state.lutReady = true;
+    modeBtn.hidden = false;
+  })
+  .catch((err: unknown) => {
+    console.error('Deflection LUT unavailable; strong-field mode disabled.', err);
+  });
 
 function resize(): void {
   renderer.resize(state);
@@ -57,6 +75,7 @@ function frame(now: number): void {
   updateGesture(state, dt);
   renderer.render(state);
   drawLandmarks(debugCtx, state);
+  if (modeBtn) modeBtn.textContent = MODE_LABEL[state.params.mode];
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

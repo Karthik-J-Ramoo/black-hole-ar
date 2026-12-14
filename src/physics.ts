@@ -47,6 +47,30 @@ export const RING_MU_SATURATION = 20;
 export const EDGE_FADE_UV = 0.08;
 
 // ---------------------------------------------------------------------------------------
+// Strong-field mode (README "Strong-field mode")
+// ---------------------------------------------------------------------------------------
+
+/** Critical impact parameter b_c = 3√3/2 in units of r_s: photons with b < b_c are captured. */
+export const B_CRIT = (3 * Math.sqrt(3)) / 2;
+
+/**
+ * R_px, the number of screen pixels per r_s. The shadow edge is at b = b_c, so
+ * R_shadow = b_c · R_px. The floor keeps a zero-size shadow finite: then every pixel has
+ * b far beyond the table and the shader's 2/b fallback reproduces the weak-field lens.
+ */
+export function pxPerRs(shadowPx: number): number {
+  return Math.max(shadowPx / B_CRIT, 1e-3);
+}
+
+/**
+ * K in β = θ − K · α(b) · θ̂, with K = θ_E² / (2 R_px). At large b, α ≈ 2/b = 2 R_px / |θ|,
+ * so K·α ≈ θ_E² / |θ| and the strong-field lens matches the weak-field one far from the hole.
+ */
+export function strongFieldK(thetaE: number, rpx: number): number {
+  return (thetaE * thetaE) / (2 * rpx);
+}
+
+// ---------------------------------------------------------------------------------------
 // Gesture mapping (README "Gesture mapping")
 // ---------------------------------------------------------------------------------------
 
