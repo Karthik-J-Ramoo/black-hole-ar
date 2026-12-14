@@ -2,7 +2,7 @@
 
 **Real-world gravitational lensing in the browser.** Hold up your hand and a virtual black hole appears in your palm. The live camera feed around it bends the way light bends around a real black hole: there is a dark shadow, an Einstein ring, and the background is distorted. Pinch your thumb and index finger to change its mass. Everything runs client-side in a WebGL2 fragment shader on top of `getUserMedia`. You need no app, no headset and no WebXR, so it works on phones and laptops alike. The default mode uses the weak-field point-mass lens equation. A strong-field mode uses exact Schwarzschild light deflection, precomputed offline from the null-geodesic integral into a lookup table. This is a university AR/VR course project. It will later become a camera mode on my main website.
 
-> Status: pre-alpha. See the [Roadmap](#roadmap).
+> Status: pre-alpha.
 
 ---
 
@@ -200,16 +200,3 @@ These will be expanded with measurements in Commit 8.
 
 [MIT](LICENSE)
 
----
-
-## Roadmap
-
-- [x] **Commit 0** — `docs: initial README and repo scaffold`
-- [ ] **Commit 1** — `chore: vite + typescript + three scaffold`
-- [ ] **Commit 2** — `feat: camera passthrough on fullscreen quad`
-- [ ] **Commit 3** — `feat: weak-field lensing shader with fixed centre`
-- [ ] **Commit 4** — `feat: mediapipe hand tracking drives lens position and mass`
-- [ ] **Commit 5** — `feat: shadow, photon-ring emphasis, edge handling`
-- [ ] **Commit 6** — `feat: strong-field deflection LUT from schwarzschild geodesics`
-- [ ] **Commit 7** — `feat: perf HUD and evaluation mode`
-- [ ] **Commit 8** — `docs: deployment, results, screenshots`
