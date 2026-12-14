@@ -35,10 +35,12 @@ export function shadowRadiusPx(thetaE: number, shadowFactor: number): number {
 }
 
 /**
- * Photon-ring emphasis. A point-mass image at angle θ has magnification
- * μ = 1 / |1 − (θ_E/|θ|)⁴|, which diverges on the Einstein ring. Lensing conserves surface
- * brightness, so resolved scenery is not brightened, but unresolved highlights gain flux ∝ μ.
- * The optional boost multiplies linear colour by 1 + strength · clamp(ln μ / ln μ_sat, 0, 1).
+ * Photon-ring emphasis. For a radial lens β = βr(r) θ̂ an image at radius r has
+ * magnification μ = 1 / |(βr/r) · dβr/dr|, which diverges on the Einstein ring (βr = 0).
+ * Weak field: μ = 1 / |1 − (θ_E/r)⁴|. Strong field: βr = r − K α(b), dβr/dr = 1 − (K/R_px) α'(b).
+ * Lensing conserves surface brightness, so resolved scenery is not brightened, but unresolved
+ * highlights gain flux ∝ μ. The optional boost multiplies linear colour by
+ * 1 + strength · clamp(ln μ / ln μ_sat, 0, 1).
  */
 export const DEFAULT_RING_STRENGTH = 0.35;
 export const RING_MU_SATURATION = 20;

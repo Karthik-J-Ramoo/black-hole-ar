@@ -42,15 +42,25 @@ void main() {
   float r2 = max(dot(theta, theta), 1e-6);
   float r = sqrt(r2);
 
-  vec2 beta;
+  // The lens is radial, β = βr(r) · θ̂. dβr/dr is kept for the magnification below.
+  float betaR;
+  float dBetaR;
   if (uStrong > 0.5) {
     // Strong field: β = θ − K · α(b) · θ̂ with b = |θ| / R_px
-    beta = theta - uK * deflection(r / uRpx) * theta / r;
+    float b = r / uRpx;
+    betaR = r - uK * deflection(b);
+    float h = 0.002 * b;
+    float dAlpha = b + h >= uLutRange.y
+      ? -2.0 / (b * b)
+      : (deflection(b + h) - deflection(b - h)) / (2.0 * h);
+    dBetaR = 1.0 - uK / uRpx * dAlpha;
   } else {
     // Point-mass lens equation: β = θ − θ_E² · θ / |θ|²
-    beta = theta - uThetaE * uThetaE * theta / r2;
+    float q = uThetaE * uThetaE / r2;
+    betaR = r * (1.0 - q);
+    dBetaR = 1.0 + q;
   }
-  vec2 source = uCenter + beta;
+  vec2 source = uCenter + betaR * theta / r;
 
   // Pixel -> video UV through the cover transform. The scale is uniform, so the
   // lens stays circular on any aspect ratio.
@@ -68,13 +78,13 @@ void main() {
   // Work in (approximately) linear light so brightening behaves like adding flux.
   vec3 col = pow(texture(uCam, uv).rgb, vec3(2.2));
 
-  // Photon-ring emphasis. A point-mass image at θ has magnification
-  // μ = 1 / |1 − (θ_E/|θ|)⁴|, which diverges on the Einstein ring. Surface brightness of
-  // resolved scenery is conserved by lensing, but unresolved highlights gain flux ∝ μ, so
-  // this optional boost is weighted by log μ and saturates at μ = uMuSat.
+  // Photon-ring emphasis. A radial lens has magnification μ = 1 / |(βr/r) · dβr/dr|,
+  // which diverges on the Einstein ring (βr = 0); in weak field it is 1 / |1 − (θ_E/r)⁴|.
+  // Surface brightness of resolved scenery is conserved by lensing, but unresolved
+  // highlights gain flux ∝ μ, so this optional boost is weighted by log μ and saturates
+  // at μ = uMuSat.
   if (uRingBoost > 0.0) {
-    float q = uThetaE * uThetaE / r2;
-    float mu = 1.0 / max(abs(1.0 - q * q), 1e-4);
+    float mu = 1.0 / max(abs(betaR / r * dBetaR), 1e-4);
     col *= 1.0 + uRingBoost * clamp(log(mu) / log(uMuSat), 0.0, 1.0);
   }
 
