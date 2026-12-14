@@ -11,9 +11,10 @@ import {
 import { coverFit } from './coords';
 import type { AppState } from './state';
 import vertexShader from './shaders/fullscreen.vert.glsl?raw';
-import fragmentShader from './shaders/passthrough.frag.glsl?raw';
+import fragmentShader from './shaders/lens.frag.glsl?raw';
 
 export interface Renderer {
+  canvas: HTMLCanvasElement;
   render(state: AppState): void;
   resize(state: AppState): void;
 }
@@ -29,6 +30,9 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
   const uniforms = {
     uCam: { value: texture },
     uRes: { value: new Vector2(1, 1) },
+    uCenter: { value: new Vector2(0, 0) },
+    uThetaE: { value: 0 },
+    uShadow: { value: 0 },
     uCover: { value: new Vector2(1, 1) },
     uMirror: { value: 1 },
   };
@@ -47,6 +51,8 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   return {
+    canvas: gl.domElement,
+
     resize(state) {
       state.pixelRatio = Math.min(window.devicePixelRatio, 2);
       gl.setPixelRatio(state.pixelRatio);
@@ -59,6 +65,9 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
       const cam = state.camera;
       quad.visible = cam.running && cam.videoWidth > 0;
       uniforms.uRes.value.set(state.width, state.height);
+      uniforms.uCenter.value.set(state.lens.centerX, state.lens.centerY);
+      uniforms.uThetaE.value = state.lens.thetaE;
+      uniforms.uShadow.value = state.lens.shadow;
       uniforms.uCover.value.fromArray(
         coverFit(state.width, state.height, cam.videoWidth, cam.videoHeight),
       );

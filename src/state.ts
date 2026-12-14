@@ -1,3 +1,5 @@
+import { DEFAULT_PARAMS, type LensParams } from './physics';
+
 export type Facing = 'user' | 'environment';
 
 /** The single piece of mutable app state, created in main.ts and passed explicitly. */
@@ -17,6 +19,12 @@ export interface AppState {
     /** More than one camera is available, so the front/back toggle is useful. */
     canSwitch: boolean;
   };
+  /** User-tunable lens parameters (bound to lil-gui). */
+  params: LensParams;
+  /** Requested lens centre, normalised to [0, 1]^2 with the origin at the bottom-left. */
+  target: { x: number; y: number };
+  /** Lens as drawn this frame, in device pixels (gl_FragCoord space). */
+  lens: { centerX: number; centerY: number; thetaE: number; shadow: number };
 }
 
 export function createAppState(): AppState {
@@ -32,5 +40,8 @@ export function createAppState(): AppState {
       videoHeight: 0,
       canSwitch: false,
     },
+    params: { ...DEFAULT_PARAMS },
+    target: { x: 0.5, y: 0.5 },
+    lens: { centerX: 0, centerY: 0, thetaE: 0, shadow: 0 },
   };
 }
