@@ -2,7 +2,9 @@
 
 **Real-world gravitational lensing in the browser.** Hold up your hand and a virtual black hole appears in your palm. The live camera feed around it bends the way light bends around a real black hole: there is a dark shadow, an Einstein ring, and the background is distorted. Pinch your thumb and index finger to change its mass. Everything runs client-side in a WebGL2 fragment shader on top of `getUserMedia`. You need no app, no headset and no WebXR, so it works on phones and laptops alike. The default mode uses the weak-field point-mass lens equation. A strong-field mode uses exact Schwarzschild light deflection, precomputed offline from the null-geodesic integral into a lookup table. This is a university AR/VR course project. It will later become a camera mode on my main website.
 
-> Status: pre-alpha.
+**Live demo: <https://black-hole-ar.vercel.app>** (camera required; tap **Start**). Hold a hand up to the camera, or drag on the screen to move the lens. **Flip** switches cameras, the mode button switches between weak and strong field, and **Debug** opens the tuning and evaluation panel.
+
+![Strong-field lens over a test grid](docs/screenshots/grid-strong.png)
 
 ---
 
@@ -161,12 +163,15 @@ python -m venv .venv
 
 ### Deploying to Vercel
 
-The app is a static build (`npm run build` writes to `dist/`). Either:
+The app is a static build (`npm run build` writes to `dist/`, configured in `vercel.json`). The live demo is deployed from the CLI:
 
-- import the GitHub repo in the Vercel dashboard (framework preset: Vite, output directory: `dist`), or
-- deploy from the CLI: `npx vercel --prod`.
+```bash
+npx vercel login
+npx vercel link --project black-hole-ar   # once
+npx vercel --prod
+```
 
-Vercel serves over HTTPS, so the camera works with no extra configuration.
+Pushing to GitHub does not redeploy by itself. To enable that, add GitHub under Vercel account settings → Login Connections, then run `npx vercel git connect`. Vercel serves over HTTPS, so the camera works with no extra configuration.
 
 ---
 
@@ -183,14 +188,80 @@ These are fixed design decisions, not open questions.
 
 ---
 
+## Results
+
+### Evaluation mode
+
+**Debug → Evaluation** turns on a performance HUD and dashed reference circles at the predicted Einstein ring (blue) and shadow (orange) radii. A **Screenshot** button then saves the frame with the circles and a caption of the current readings. All the screenshots below were saved with that button.
+
+The HUD reports:
+
+- **render**: frames drawn per second.
+- **tracking**: hand detections per second, and whether MediaPipe runs on the GPU or the CPU.
+- **latency**: an *estimate* of hand-to-lens delay. It adds three terms: camera frame to landmarks (`detect`), the smoothing filter's time constant (58 ms at the default α = 0.25), and one render frame. It is not a measured motion-to-photon time.
+- θ_E, R_shadow and the ring radius in device pixels.
+
+### Lens accuracy
+
+The radii were measured from the colour transitions in the rendered image. The source is a four-colour test image. In the lensed image, each quadrant's colour appears inside the ring on the opposite side, so the ring is where the colours flip. Settings: θ_E = 90 px, R_shadow = 45 px, 900 × 600 viewport.
+
+| Quantity | Predicted | Measured |
+| --- | --- | --- |
+| Einstein ring, weak field | 90 px (= θ_E) | 89.5–91 px |
+| Einstein ring, strong field | 104.72 px (root of r = K·α(r/R_px)) | 103.5–105 px |
+| Shadow radius | 45 px | 44.75 px |
+
+![Strong-field lens over the four-colour test image](docs/screenshots/quadrants-strong.png)
+
+*Strong field over the four-colour test image. The dashed blue circle is the solved ring radius, which is where the colours flip. The fainter dotted circle is θ_E, for comparison. The orange circle is the shadow edge.*
+
+| Weak field | Strong field |
+| --- | --- |
+| ![Weak-field lens over a test grid](docs/screenshots/grid-weak.png) | ![Strong-field lens over a test grid](docs/screenshots/grid-strong.png) |
+
+*The same grid at the same θ_E and R_shadow. In strong field the ring moves out from θ_E (108 px) to 125.7 px, and the area just outside the shadow is pulled in much harder. The nested copies near the shadow are mirror-wrap repeats (see [Known limitations](#known-limitations)).*
+
+These are synthetic captures: the "camera" is Chrome's fake capture device, playing a still test image.
+
+### Performance
+
+| Device | Configuration | Render | Tracking | Detect | Est. latency |
+| --- | --- | --- | --- | --- | --- |
+| Laptop: Ryzen 5 3500U, Radeon Vega 8 (integrated), Chrome 158, Windows 11 | weak field | 50–51 fps | 28–30 Hz (GPU) | 34–37 ms | 112–116 ms |
+| | strong field | 48–50 fps | 29–30 Hz (GPU) | 34–37 ms | 111–115 ms |
+| | weak field, detect every 2nd frame | 46–48 fps | 14–15 Hz (GPU) | 48–57 ms | 129–138 ms |
+| | strong field, detect every 2nd frame | 48–50 fps | 14–16 Hz (GPU) | 44–49 ms | 123–128 ms |
+| Same laptop, software rendering (SwiftShader, no GPU) | weak or strong field | 1–1.6 fps | 1–1.6 Hz | 1.6–2.0 s | ≈ 2.6 s |
+| Phones (Android, iOS) | — | not yet measured | | | |
+
+How the laptop rows were measured:
+
+- Headless Chrome on the hardware GPU (ANGLE, Direct3D 11), against the live deployment.
+- Chrome's fake camera at 1280 × 720 and 30 fps, in a 1280 × 720 viewport at DPR 1.
+- Each configuration ran three times, interleaved with the others. Each run had a 6 s warm-up, then 12 one-second HUD readings. The table gives the range of the three medians.
+- The SwiftShader row comes from single runs in a 900 × 600 viewport. It shows the worst case when WebGL falls back to software.
+
+How to read the table:
+
+- **Tracking** at about 30 Hz is the fake camera's frame rate, not the limit of the detector.
+- **Strong field** costs about the same as weak field: the lookup table is one texture fetch per pixel.
+- **"Detect every 2nd frame"** did not raise the render rate on this laptop. It halved the tracking rate and added 15–20 ms of estimated latency, so it stays off by default.
+- **The first detection after loading** takes several seconds while MediaPipe initialises on the GPU. The latency figure settles within a few seconds after that.
+
+---
+
 ## Known limitations
 
-These will be expanded with measurements in Commit 8.
-
 - Single field of view: rays can only sample what the camera sees, so light from behind the viewer is approximated by mirror-wrapping.
+- The inner nested rings next to the shadow are mirror-wrap copies of the scene, not true higher-order images. A real black hole shows higher-order images of the whole sky there, which a single camera cannot supply.
 - 2D anchoring only: the lens follows the palm in screen space and has no depth.
 - Flat source plane: the whole scene is treated as being at one distance behind the lens.
 - No spin: Schwarzschild (non-rotating) only, not Kerr.
+- Hand detection runs synchronously on the main thread, in the camera's frame callback. On a slow device it holds back rendering, and under software WebGL it drops the frame rate to about 1 fps (see [Performance](#performance)). Moving detection into a Web Worker would decouple the two.
+- Not yet tested on phones, and in particular not on iOS Safari. The iOS requirements in [Technical constraints](#technical-constraints) are implemented but unverified.
+- The R16F fallback for GPUs without filterable 32-bit float textures is implemented but has not been exercised on such a device.
+- The pinch-to-mass range (`PINCH_RATIO_RANGE` in `src/physics.ts`) is a hand-tuned heuristic and has not been calibrated across users.
+- With **no hand → return to centre**, the lens returns to the last point it was dragged to, not the literal screen centre.
 
 ---
 
