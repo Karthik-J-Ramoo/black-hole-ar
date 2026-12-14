@@ -213,7 +213,7 @@ The radii were measured from the colour transitions in the rendered image. The s
 
 ![Strong-field lens over the four-colour test image](docs/screenshots/quadrants-strong.png)
 
-*Strong field over the four-colour test image. The dashed blue circle is the solved ring radius, which is where the colours flip. The fainter dotted circle is θ_E, for comparison. The orange circle is the shadow edge.*
+*Strong field over the four-colour test image, captured at 1280 × 720 with θ_E = 108 px, so the solved ring is at 125.7 px (the table above used θ_E = 90 px). The dashed blue circle is the solved ring radius, which is where the colours flip. The fainter dotted circle is θ_E, for comparison. The orange circle is the shadow edge.*
 
 | Weak field | Strong field |
 | --- | --- |
@@ -244,8 +244,8 @@ How the laptop rows were measured:
 How to read the table:
 
 - **Tracking** at about 30 Hz is the fake camera's frame rate, not the limit of the detector.
-- **Strong field** costs about the same as weak field: the lookup table is one texture fetch per pixel.
-- **"Detect every 2nd frame"** did not raise the render rate on this laptop. It halved the tracking rate and added 15–20 ms of estimated latency, so it stays off by default.
+- **Strong field** costs about the same as weak field. The lookup table adds three texture fetches per pixel: α(b), plus two more for the derivative used by ring emphasis.
+- **"Detect every 2nd frame"** did not raise the render rate on this laptop. It halved the tracking rate and added about 10–20 ms of estimated latency, so it stays off by default.
 - **The first detection after loading** takes several seconds while MediaPipe initialises on the GPU. The latency figure settles within a few seconds after that.
 
 ---
