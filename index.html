@@ -9,6 +9,15 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- Hidden source for the VideoTexture. playsinline/muted/autoplay are required on iOS. -->
+    <video id="video" playsinline muted autoplay></video>
+    <div id="overlay">
+      <button id="start" type="button">Start</button>
+      <p id="error" role="alert" hidden></p>
+    </div>
+    <div id="toolbar" hidden>
+      <button id="flip" type="button" hidden>Switch camera</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -23,3 +23,60 @@ body {
   height: 100%;
   display: block;
 }
+
+/* The video only feeds the texture. It stays in the DOM (some mobile browsers stop
+   decoding detached videos) but is invisible. */
+#video {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+#toolbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid ButtonBorder;
+  border-radius: 999px;
+  background: ButtonFace;
+  color: ButtonText;
+  cursor: pointer;
+}
+
+#start {
+  font-size: 1.25rem;
+  padding: 0.9rem 2.4rem;
+}
+
+#error {
+  max-width: 28rem;
+  margin: 0;
+  line-height: 1.4;
+}
