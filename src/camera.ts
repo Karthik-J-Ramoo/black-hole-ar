@@ -84,6 +84,7 @@ async function startCamera(
     state.camera.running = false;
     document.dispatchEvent(new CustomEvent('camera-ended'));
   });
+  document.dispatchEvent(new CustomEvent('camera-started'));
 }
 
 function element<T extends HTMLElement>(selector: string): T {

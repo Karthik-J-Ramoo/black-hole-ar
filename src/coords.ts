@@ -16,3 +16,20 @@ export function coverFit(
   const scale = Math.max(screenW / videoW, screenH / videoH);
   return [screenW / (videoW * scale), screenH / (videoH * scale)];
 }
+
+/**
+ * Maps a raw video position (normalised, origin top-left, unmirrored, as MediaPipe reports
+ * landmarks) to normalised screen coordinates (origin bottom-left). This is the exact
+ * inverse of the shader's screen -> video mapping, including the front-camera mirror, so a
+ * landmark lands on the pixel where that part of the hand is drawn.
+ */
+export function videoToScreen(
+  x: number,
+  y: number,
+  cover: readonly [number, number],
+  mirror: boolean,
+): [number, number] {
+  const u = mirror ? 1 - x : x;
+  const v = 1 - y;
+  return [(u - 0.5) / cover[0] + 0.5, (v - 0.5) / cover[1] + 0.5];
+}

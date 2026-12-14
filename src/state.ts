@@ -1,6 +1,27 @@
-import { DEFAULT_PARAMS, type LensParams } from './physics';
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
+import { DEFAULT_PARAMS, DEFAULT_SMOOTHING } from './physics';
 
 export type Facing = 'user' | 'environment';
+
+/** What the lens does when no hand is visible. */
+export type NoHandMode = 'centre' | 'hold';
+
+/** User-tunable settings, bound to lil-gui. */
+export interface Params {
+  /** Einstein radius θ_E as a fraction of the short screen side (used when pinch is off). */
+  thetaEFrac: number;
+  /** R_shadow = shadowFactor · θ_E. */
+  shadowFactor: number;
+  /** Exponential smoothing factor α for lens position and mass (per 60 Hz frame). */
+  smoothing: number;
+  noHand: NoHandMode;
+  /** Thumb–index pinch drives θ_E. */
+  pinchMass: boolean;
+  /** Run hand detection on every 2nd video frame instead of every frame. */
+  detectEveryOther: boolean;
+  /** Draw the tracked landmarks over the image. */
+  showLandmarks: boolean;
+}
 
 /** The single piece of mutable app state, created in main.ts and passed explicitly. */
 export interface AppState {
@@ -11,7 +32,7 @@ export interface AppState {
   camera: {
     running: boolean;
     facing: Facing;
-    /** True when the displayed image (and later the landmarks) must be flipped in x. */
+    /** True when the displayed image and the landmarks must be flipped in x. */
     mirror: boolean;
     /** Native video frame size in pixels; 0 until the first frame arrives. */
     videoWidth: number;
@@ -19,10 +40,21 @@ export interface AppState {
     /** More than one camera is available, so the front/back toggle is useful. */
     canSwitch: boolean;
   };
-  /** User-tunable lens parameters (bound to lil-gui). */
-  params: LensParams;
-  /** Requested lens centre, normalised to [0, 1]^2 with the origin at the bottom-left. */
-  target: { x: number; y: number };
+  params: Params;
+  tracking: {
+    ready: boolean;
+    /** Landmarks of the tracked hand in raw video coordinates, or null when none is seen. */
+    landmarks: NormalizedLandmark[] | null;
+    /** performance.now() of the latest detection. */
+    detectedAt: number;
+  };
+  pointer: {
+    down: boolean;
+  };
+  /** Rest position (normalised screen, origin bottom-left); drag moves it. */
+  home: { x: number; y: number };
+  /** Smoothed lens state in resolution-independent units. */
+  smooth: { x: number; y: number; thetaEFrac: number };
   /** Lens as drawn this frame, in device pixels (gl_FragCoord space). */
   lens: { centerX: number; centerY: number; thetaE: number; shadow: number };
 }
@@ -40,8 +72,18 @@ export function createAppState(): AppState {
       videoHeight: 0,
       canSwitch: false,
     },
-    params: { ...DEFAULT_PARAMS },
-    target: { x: 0.5, y: 0.5 },
+    params: {
+      ...DEFAULT_PARAMS,
+      smoothing: DEFAULT_SMOOTHING,
+      noHand: 'centre',
+      pinchMass: true,
+      detectEveryOther: false,
+      showLandmarks: false,
+    },
+    tracking: { ready: false, landmarks: null, detectedAt: 0 },
+    pointer: { down: false },
+    home: { x: 0.5, y: 0.5 },
+    smooth: { x: 0.5, y: 0.5, thetaEFrac: DEFAULT_PARAMS.thetaEFrac },
     lens: { centerX: 0, centerY: 0, thetaE: 0, shadow: 0 },
   };
 }

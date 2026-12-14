@@ -33,3 +33,36 @@ export function einsteinRadiusPx(thetaEFrac: number, width: number, height: numb
 export function shadowRadiusPx(thetaE: number, shadowFactor: number): number {
   return shadowFactor * thetaE;
 }
+
+// ---------------------------------------------------------------------------------------
+// Gesture mapping (README "Gesture mapping")
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Pinch ratio = |thumb tip − index tip| / |wrist − index MCP|. Dividing by palm size makes it
+ * independent of hand-to-camera distance. Ratios at or below the first value give the
+ * smallest θ_E, ratios at or above the second give the largest.
+ */
+export const PINCH_RATIO_RANGE = [0.15, 1.3] as const;
+
+/** θ_E range (fraction of the short screen side) reachable by pinching. */
+export const PINCH_THETA_E_FRAC_RANGE = [0.04, 0.3] as const;
+
+/** Linear, clamped map from pinch ratio to θ_E (fraction of the short screen side). */
+export function pinchToThetaEFrac(ratio: number): number {
+  const [r0, r1] = PINCH_RATIO_RANGE;
+  const [e0, e1] = PINCH_THETA_E_FRAC_RANGE;
+  const t = Math.min(1, Math.max(0, (ratio - r0) / (r1 - r0)));
+  return e0 + t * (e1 - e0);
+}
+
+/** Default exponential smoothing factor α, defined per 60 Hz frame. */
+export const DEFAULT_SMOOTHING = 0.25;
+
+/**
+ * Frame-rate-independent exponential smoothing: s ← s + k (target − s), with
+ * k = 1 − (1 − α)^(60·dt), so α means the same thing at 30, 60 or 120 fps.
+ */
+export function smoothingGain(alpha: number, dtSeconds: number): number {
+  return 1 - Math.pow(1 - alpha, 60 * dtSeconds);
+}
