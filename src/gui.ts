@@ -11,7 +11,11 @@ export function createGui(state: AppState): GUI {
   lens
     .add(p, 'mode', { 'weak field': 'weak', 'strong field (LUT)': 'strong' })
     .name('mode')
-    .listen();
+    .listen()
+    // Strong field needs the deflection table; stay in weak field until it has loaded.
+    .onChange(() => {
+      if (!state.lut) p.mode = 'weak';
+    });
   lens.add(p, 'thetaEFrac', ...THETA_E_FRAC_RANGE, 0.005).name('θ_E (× short side)');
   lens.add(p, 'shadowFactor', ...SHADOW_FACTOR_RANGE, 0.01).name('shadow (× θ_E)');
   lens.add(p, 'ringEmphasis').name('photon-ring emphasis');

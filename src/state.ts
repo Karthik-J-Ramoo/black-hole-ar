@@ -1,4 +1,5 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
+import type { DeflectionLut } from './lut';
 import { DEFAULT_PARAMS, DEFAULT_RING_STRENGTH, DEFAULT_SMOOTHING } from './physics';
 
 export type Facing = 'user' | 'environment';
@@ -40,8 +41,8 @@ export interface AppState {
   width: number;
   height: number;
   pixelRatio: number;
-  /** The deflection LUT is loaded, so strong-field mode is available. */
-  lutReady: boolean;
+  /** Deflection table; null until loaded, and strong-field mode needs it. */
+  lut: DeflectionLut | null;
   camera: {
     running: boolean;
     facing: Facing;
@@ -77,7 +78,7 @@ export function createAppState(): AppState {
     width: 1,
     height: 1,
     pixelRatio: 1,
-    lutReady: false,
+    lut: null,
     camera: {
       running: false,
       facing: 'user',

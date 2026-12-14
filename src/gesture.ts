@@ -76,7 +76,7 @@ export function updateGesture(state: AppState, dtSeconds: number): void {
   state.lens.shadow = shadowRadiusPx(state.lens.thetaE, params.shadowFactor);
 }
 
-/** Debug overlay: landmarks as dots and the palm centre as a ring, in CSS pixels. */
+/** Debug overlay: landmarks as dots and the palm centre as a ring, in device pixels. */
 export function drawLandmarks(ctx: CanvasRenderingContext2D, state: AppState): void {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);

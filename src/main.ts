@@ -29,8 +29,7 @@ modeBtn.addEventListener('click', () => {
 });
 loadDeflectionLut(renderer.floatLinear)
   .then((lut) => {
-    renderer.setLut(lut);
-    state.lutReady = true;
+    state.lut = lut;
     modeBtn.hidden = false;
   })
   .catch((err: unknown) => {
@@ -75,7 +74,8 @@ function frame(now: number): void {
   updateGesture(state, dt);
   renderer.render(state);
   drawLandmarks(debugCtx, state);
-  if (modeBtn) modeBtn.textContent = MODE_LABEL[state.params.mode];
+  const label = MODE_LABEL[state.params.mode];
+  if (modeBtn && modeBtn.textContent !== label) modeBtn.textContent = label;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
