@@ -9,6 +9,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { coverFit } from './coords';
+import { EDGE_FADE_UV, RING_MU_SATURATION } from './physics';
 import type { AppState } from './state';
 import vertexShader from './shaders/fullscreen.vert.glsl?raw';
 import fragmentShader from './shaders/lens.frag.glsl?raw';
@@ -35,6 +36,10 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
     uShadow: { value: 0 },
     uCover: { value: new Vector2(1, 1) },
     uMirror: { value: 1 },
+    uRingBoost: { value: 0 },
+    uMuSat: { value: RING_MU_SATURATION },
+    uEdgeMode: { value: 0 },
+    uEdgeFade: { value: EDGE_FADE_UV },
   };
   const material = new ShaderMaterial({
     vertexShader,
@@ -72,6 +77,8 @@ export function createRenderer(container: HTMLElement, video: HTMLVideoElement):
         coverFit(state.width, state.height, cam.videoWidth, cam.videoHeight),
       );
       uniforms.uMirror.value = cam.mirror ? 1 : 0;
+      uniforms.uRingBoost.value = state.params.ringEmphasis ? state.params.ringStrength : 0;
+      uniforms.uEdgeMode.value = state.params.edgeMode === 'fade' ? 1 : 0;
       gl.render(scene, camera);
     },
   };

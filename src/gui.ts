@@ -10,6 +10,9 @@ export function createGui(state: AppState): GUI {
   const lens = gui.addFolder('Lens');
   lens.add(p, 'thetaEFrac', ...THETA_E_FRAC_RANGE, 0.005).name('θ_E (× short side)');
   lens.add(p, 'shadowFactor', ...SHADOW_FACTOR_RANGE, 0.01).name('shadow (× θ_E)');
+  lens.add(p, 'ringEmphasis').name('photon-ring emphasis');
+  lens.add(p, 'ringStrength', 0, 1.5, 0.01).name('emphasis strength');
+  lens.add(p, 'edgeMode', { 'mirror-wrap': 'wrap', 'edge fade': 'fade' }).name('off-frame rays');
 
   const hand = gui.addFolder('Hand tracking');
   hand.add(p, 'pinchMass').name('pinch sets θ_E');

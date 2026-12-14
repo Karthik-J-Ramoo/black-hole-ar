@@ -34,6 +34,18 @@ export function shadowRadiusPx(thetaE: number, shadowFactor: number): number {
   return shadowFactor * thetaE;
 }
 
+/**
+ * Photon-ring emphasis. A point-mass image at angle θ has magnification
+ * μ = 1 / |1 − (θ_E/|θ|)⁴|, which diverges on the Einstein ring. Lensing conserves surface
+ * brightness, so resolved scenery is not brightened, but unresolved highlights gain flux ∝ μ.
+ * The optional boost multiplies linear colour by 1 + strength · clamp(ln μ / ln μ_sat, 0, 1).
+ */
+export const DEFAULT_RING_STRENGTH = 0.35;
+export const RING_MU_SATURATION = 20;
+
+/** Edge-fade width in video UV units, used when rays that leave the frame fade out. */
+export const EDGE_FADE_UV = 0.08;
+
 // ---------------------------------------------------------------------------------------
 // Gesture mapping (README "Gesture mapping")
 // ---------------------------------------------------------------------------------------

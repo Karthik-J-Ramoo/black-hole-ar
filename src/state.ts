@@ -1,10 +1,13 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { DEFAULT_PARAMS, DEFAULT_SMOOTHING } from './physics';
+import { DEFAULT_PARAMS, DEFAULT_RING_STRENGTH, DEFAULT_SMOOTHING } from './physics';
 
 export type Facing = 'user' | 'environment';
 
 /** What the lens does when no hand is visible. */
 export type NoHandMode = 'centre' | 'hold';
+
+/** How rays that leave the camera frame are coloured. */
+export type EdgeMode = 'wrap' | 'fade';
 
 /** User-tunable settings, bound to lil-gui. */
 export interface Params {
@@ -12,6 +15,10 @@ export interface Params {
   thetaEFrac: number;
   /** R_shadow = shadowFactor · θ_E. */
   shadowFactor: number;
+  /** Brighten the image near the Einstein ring, weighted by magnification. */
+  ringEmphasis: boolean;
+  ringStrength: number;
+  edgeMode: EdgeMode;
   /** Exponential smoothing factor α for lens position and mass (per 60 Hz frame). */
   smoothing: number;
   noHand: NoHandMode;
@@ -74,6 +81,9 @@ export function createAppState(): AppState {
     },
     params: {
       ...DEFAULT_PARAMS,
+      ringEmphasis: true,
+      ringStrength: DEFAULT_RING_STRENGTH,
+      edgeMode: 'wrap',
       smoothing: DEFAULT_SMOOTHING,
       noHand: 'centre',
       pinchMass: true,
