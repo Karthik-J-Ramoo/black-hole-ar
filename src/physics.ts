@@ -1,5 +1,5 @@
 /**
- * Physics constants and mappings. Equation numbers refer to the README "Physics" section.
+ * Physics constants and mappings. The equations are those in the README "Physics" section.
  *
  * All lens maths is in device pixels: θ = pixel − lensCentre, and the shader evaluates the
  * point-mass lens equation (weak field)

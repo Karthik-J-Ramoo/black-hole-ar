@@ -121,8 +121,6 @@ All physics constants and mappings live in `src/physics.ts`, with comments that 
 
 ## Setup
 
-> The app scaffold arrives in Commit 1. These steps describe the intended workflow.
-
 ### Prerequisites
 
 - Node.js 20+ and npm
