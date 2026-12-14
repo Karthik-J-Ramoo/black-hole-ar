@@ -29,6 +29,10 @@ export function createGui(state: AppState): GUI {
   hand.add(p, 'detectEveryOther').name('detect every 2nd frame');
   hand.add(p, 'showLandmarks').name('show landmarks');
 
+  const evaluation = gui.addFolder('Evaluation');
+  evaluation.add(p, 'showHud').name('performance HUD');
+  evaluation.add(p, 'evaluation').name('reference circles');
+
   gui.close();
   return gui;
 }

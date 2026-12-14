@@ -10,6 +10,7 @@
   <body>
     <div id="app"></div>
     <canvas id="landmarks"></canvas>
+    <pre id="hud" hidden></pre>
     <!-- Hidden source for the VideoTexture. playsinline/muted/autoplay are required on iOS. -->
     <video id="video" playsinline muted autoplay></video>
     <div id="overlay">
@@ -19,6 +20,7 @@
     <div id="toolbar" hidden>
       <button id="flip" type="button" hidden>Switch camera</button>
       <button id="mode" type="button" hidden>Weak field</button>
+      <button id="shot" type="button" hidden>Screenshot</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

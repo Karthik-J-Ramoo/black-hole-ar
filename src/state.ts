@@ -10,6 +10,9 @@ export type NoHandMode = 'centre' | 'hold';
 /** How rays that leave the camera frame are coloured. */
 export type EdgeMode = 'wrap' | 'fade';
 
+/** MediaPipe inference backend. */
+export type Delegate = 'GPU' | 'CPU';
+
 /** Weak-field point-mass lens, or exact Schwarzschild deflection from the LUT. */
 export type LensMode = 'weak' | 'strong';
 
@@ -33,6 +36,10 @@ export interface Params {
   detectEveryOther: boolean;
   /** Draw the tracked landmarks over the image. */
   showLandmarks: boolean;
+  /** Show the performance HUD. */
+  showHud: boolean;
+  /** Draw reference circles at the predicted Einstein ring and shadow radii. */
+  evaluation: boolean;
 }
 
 /** The single piece of mutable app state, created in main.ts and passed explicitly. */
@@ -56,11 +63,14 @@ export interface AppState {
   };
   params: Params;
   tracking: {
-    ready: boolean;
+    /** Backend in use; null until the landmarker has loaded. */
+    delegate: Delegate | null;
     /** Landmarks of the tracked hand in raw video coordinates, or null when none is seen. */
     landmarks: NormalizedLandmark[] | null;
-    /** performance.now() of the latest detection. */
-    detectedAt: number;
+    /** Detections run so far (the HUD differentiates this into a rate). */
+    detections: number;
+    /** Moving average of camera-frame-to-landmarks time, in ms. */
+    pipelineMs: number;
   };
   pointer: {
     down: boolean;
@@ -70,7 +80,14 @@ export interface AppState {
   /** Smoothed lens state in resolution-independent units. */
   smooth: { x: number; y: number; thetaEFrac: number };
   /** Lens as drawn this frame, in device pixels (gl_FragCoord space). */
-  lens: { centerX: number; centerY: number; thetaE: number; shadow: number };
+  lens: {
+    centerX: number;
+    centerY: number;
+    thetaE: number;
+    shadow: number;
+    /** Predicted Einstein ring radius for the current mode (θ_E in weak field). */
+    ring: number;
+  };
 }
 
 export function createAppState(): AppState {
@@ -98,11 +115,13 @@ export function createAppState(): AppState {
       pinchMass: true,
       detectEveryOther: false,
       showLandmarks: false,
+      showHud: false,
+      evaluation: false,
     },
-    tracking: { ready: false, landmarks: null, detectedAt: 0 },
+    tracking: { delegate: null, landmarks: null, detections: 0, pipelineMs: 0 },
     pointer: { down: false },
     home: { x: 0.5, y: 0.5 },
     smooth: { x: 0.5, y: 0.5, thetaEFrac: DEFAULT_PARAMS.thetaEFrac },
-    lens: { centerX: 0, centerY: 0, thetaE: 0, shadow: 0 },
+    lens: { centerX: 0, centerY: 0, thetaE: 0, shadow: 0, ring: 0 },
   };
 }

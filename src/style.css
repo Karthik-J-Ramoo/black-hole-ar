@@ -88,3 +88,18 @@ button {
   height: 100%;
   pointer-events: none;
 }
+
+#hud {
+  position: fixed;
+  top: calc(0.5rem + env(safe-area-inset-top));
+  left: calc(0.5rem + env(safe-area-inset-left));
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, Canvas 70%, transparent);
+  color: CanvasText;
+  font:
+    12px/1.35 ui-monospace,
+    monospace;
+  pointer-events: none;
+}

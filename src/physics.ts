@@ -72,6 +72,34 @@ export function strongFieldK(thetaE: number, rpx: number): number {
   return (thetaE * thetaE) / (2 * rpx);
 }
 
+/**
+ * Radius of the Einstein ring in device pixels: the r > R_shadow where β = 0. In weak field
+ * that is θ_E. In strong field it is the root of r = K · α(r / R_px); the left side grows and
+ * the right side falls with r, so the root is unique and bisection finds it.
+ *
+ * @param alpha α(b) in radians, or null for weak field.
+ */
+export function einsteinRingRadiusPx(
+  thetaE: number,
+  shadowPx: number,
+  alpha: ((b: number) => number) | null,
+): number {
+  if (!alpha) return thetaE;
+  const rpx = pxPerRs(shadowPx);
+  const k = strongFieldK(thetaE, rpx);
+  const f = (r: number): number => k * alpha(r / rpx) - r;
+  let lo = Math.max(shadowPx, 1e-6) * (1 + 1e-9);
+  if (f(lo) <= 0) return lo;
+  let hi = Math.max(2 * thetaE, 2 * lo);
+  while (f(hi) > 0) hi *= 2;
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (f(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
 // ---------------------------------------------------------------------------------------
 // Gesture mapping (README "Gesture mapping")
 // ---------------------------------------------------------------------------------------
@@ -103,4 +131,12 @@ export const DEFAULT_SMOOTHING = 0.25;
  */
 export function smoothingGain(alpha: number, dtSeconds: number): number {
   return 1 - Math.pow(1 - alpha, 60 * dtSeconds);
+}
+
+/**
+ * Time constant of that filter in ms: the lag before the lens covers 63% of a step,
+ * τ = −1 / (60 ln(1 − α)) s. It is part of the lens-to-hand latency the HUD reports.
+ */
+export function smoothingTimeConstantMs(alpha: number): number {
+  return alpha >= 1 ? 0 : -1000 / (60 * Math.log(1 - alpha));
 }

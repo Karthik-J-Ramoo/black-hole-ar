@@ -2,22 +2,27 @@ import { HandLandmarker, type HandLandmarkerOptions } from '@mediapipe/tasks-vis
 // Self-host the MediaPipe runtime through Vite so it is version-locked to the npm package.
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
-import type { AppState } from './state';
+import type { AppState, Delegate } from './state';
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/hand_landmarker.task`;
 
-async function createLandmarker(): Promise<HandLandmarker> {
-  const options = (delegate: 'GPU' | 'CPU'): HandLandmarkerOptions => ({
+/** Weight of the newest sample in the pipeline-latency moving average. */
+const LATENCY_EMA = 0.1;
+
+async function createLandmarker(): Promise<{ landmarker: HandLandmarker; delegate: Delegate }> {
+  const options = (delegate: Delegate): HandLandmarkerOptions => ({
     baseOptions: { modelAssetPath: MODEL_URL, delegate },
     runningMode: 'VIDEO',
     numHands: 1,
   });
   const fileset = { wasmLoaderPath, wasmBinaryPath };
   try {
-    return await HandLandmarker.createFromOptions(fileset, options('GPU'));
+    const landmarker = await HandLandmarker.createFromOptions(fileset, options('GPU'));
+    return { landmarker, delegate: 'GPU' };
   } catch (err) {
     console.warn('HandLandmarker GPU delegate unavailable; falling back to CPU.', err);
-    return HandLandmarker.createFromOptions(fileset, options('CPU'));
+    const landmarker = await HandLandmarker.createFromOptions(fileset, options('CPU'));
+    return { landmarker, delegate: 'CPU' };
   }
 }
 
@@ -25,6 +30,10 @@ async function createLandmarker(): Promise<HandLandmarker> {
  * Runs HandLandmarker on the same <video> that feeds the lens texture. Detection is paced
  * by requestVideoFrameCallback (one call per decoded camera frame) where available, and by
  * requestAnimationFrame with a currentTime check elsewhere.
+ *
+ * It also records the detection count (for the tracking rate) and the pipeline latency:
+ * the time from the camera frame (its capture time, or failing that its presentation
+ * time) to the landmarks being available.
  */
 export function startTracking(video: HTMLVideoElement, state: AppState): void {
   const useRvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -33,26 +42,36 @@ export function startTracking(video: HTMLVideoElement, state: AppState): void {
   let lastVideoTime = -1;
   let handle = 0;
 
-  function detect(): void {
+  function detect(frameTime: number): void {
     if (!landmarker || !state.camera.running || video.readyState < 2) return;
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
     frameIndex++;
     if (state.params.detectEveryOther && frameIndex % 2 !== 0) return;
 
-    const now = performance.now();
-    const result = landmarker.detectForVideo(video, now);
-    state.tracking.landmarks = result.landmarks[0] ?? null;
-    state.tracking.detectedAt = now;
+    const result = landmarker.detectForVideo(video, performance.now());
+    const t = state.tracking;
+    t.landmarks = result.landmarks[0] ?? null;
+    t.detections++;
+    const latency = performance.now() - frameTime;
+    t.pipelineMs =
+      t.pipelineMs === 0 ? latency : t.pipelineMs + LATENCY_EMA * (latency - t.pipelineMs);
   }
 
-  function onFrame(): void {
-    detect();
+  function onVideoFrame(_now: number, meta: VideoFrameCallbackMetadata): void {
+    detect(meta.captureTime ?? meta.presentationTime);
+    schedule();
+  }
+
+  function onAnimationFrame(): void {
+    detect(performance.now());
     schedule();
   }
 
   function schedule(): void {
-    handle = useRvfc ? video.requestVideoFrameCallback(onFrame) : requestAnimationFrame(onFrame);
+    handle = useRvfc
+      ? video.requestVideoFrameCallback(onVideoFrame)
+      : requestAnimationFrame(onAnimationFrame);
   }
 
   // A pending video-frame callback can be dropped when the stream is swapped (camera
@@ -65,9 +84,9 @@ export function startTracking(video: HTMLVideoElement, state: AppState): void {
   });
 
   createLandmarker()
-    .then((lm) => {
+    .then(({ landmarker: lm, delegate }) => {
       landmarker = lm;
-      state.tracking.ready = true;
+      state.tracking.delegate = delegate;
       schedule();
     })
     .catch((err: unknown) => {

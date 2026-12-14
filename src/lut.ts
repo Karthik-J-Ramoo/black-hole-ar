@@ -20,6 +20,8 @@ interface LutMeta {
 export interface DeflectionLut {
   /** α(b) samples, uniform in s = ln(b − b_c), as a count × 1 red-channel texture. */
   texture: DataTexture;
+  /** The same samples in float32, for evaluating α(b) on the CPU. */
+  data: Float32Array;
   count: number;
   bCrit: number;
   bMax: number;
@@ -65,10 +67,27 @@ export async function loadDeflectionLut(floatLinear: boolean): Promise<Deflectio
 
   return {
     texture,
+    data,
     count: meta.count,
     bCrit: meta.b_crit,
     bMax: meta.b_max,
     sMin: meta.s_min,
     sMax: meta.s_max,
   };
+}
+
+/**
+ * α(b) evaluated exactly as the shader does: linear interpolation between samples in
+ * s = ln(b − b_c), clamped to the table, and the analytic 2/b at or beyond b_max.
+ */
+export function lutDeflection(lut: DeflectionLut, b: number): number {
+  if (b >= lut.bMax) return 2 / b;
+  const s = Math.log(Math.max(b - lut.bCrit, 1e-30));
+  const x = Math.min(1, Math.max(0, (s - lut.sMin) / (lut.sMax - lut.sMin)));
+  const pos = x * (lut.count - 1);
+  const i = Math.min(Math.floor(pos), lut.count - 2);
+  const f = pos - i;
+  const a0 = lut.data[i] ?? 0;
+  const a1 = lut.data[i + 1] ?? a0;
+  return a0 + f * (a1 - a0);
 }

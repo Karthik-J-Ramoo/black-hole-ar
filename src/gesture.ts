@@ -1,6 +1,13 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { coverFit, videoToScreen } from './coords';
-import { einsteinRadiusPx, pinchToThetaEFrac, shadowRadiusPx, smoothingGain } from './physics';
+import { lutDeflection } from './lut';
+import {
+  einsteinRadiusPx,
+  einsteinRingRadiusPx,
+  pinchToThetaEFrac,
+  shadowRadiusPx,
+  smoothingGain,
+} from './physics';
 import type { AppState } from './state';
 
 // MediaPipe hand landmark indices.
@@ -74,6 +81,12 @@ export function updateGesture(state: AppState, dtSeconds: number): void {
   state.lens.centerY = smooth.y * state.height;
   state.lens.thetaE = einsteinRadiusPx(smooth.thetaEFrac, state.width, state.height);
   state.lens.shadow = shadowRadiusPx(state.lens.thetaE, params.shadowFactor);
+  const lut = params.mode === 'strong' ? state.lut : null;
+  state.lens.ring = einsteinRingRadiusPx(
+    state.lens.thetaE,
+    state.lens.shadow,
+    lut ? (b) => lutDeflection(lut, b) : null,
+  );
 }
 
 /** Debug overlay: landmarks as dots and the palm centre as a ring, in device pixels. */
